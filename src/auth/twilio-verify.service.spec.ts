@@ -83,4 +83,22 @@ describe('TwilioVerifyService', () => {
       'invalid',
     );
   });
+
+  it('uses the same reusable code for multiple configured review phones', async () => {
+    const service = new TwilioVerifyService(
+      createConfig({
+        PLAY_REVIEW_PHONE_NUMBER: '+96171123456',
+        PLAY_REVIEW_PHONE_NUMBERS: '+96170123456',
+        PLAY_REVIEW_OTP_CODE: '123456',
+      }),
+    );
+
+    for (const phone of ['+96171123456', '+96170123456']) {
+      await service.sendCode(phone);
+      await expect(service.verifyCode(phone, '123456')).resolves.toBe(
+        'approved',
+      );
+    }
+    expect(mockCreateVerification).not.toHaveBeenCalled();
+  });
 });

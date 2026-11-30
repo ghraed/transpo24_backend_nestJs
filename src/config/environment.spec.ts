@@ -32,6 +32,16 @@ describe('validateEnvironment', () => {
     expect(validateEnvironment(reviewConfigured)).toBe(reviewConfigured);
   });
 
+  it('accepts multiple E.164 Google Play reviewer phone numbers', () => {
+    const reviewConfigured = {
+      ...configured,
+      PLAY_REVIEW_PHONE_NUMBERS: '+96171123456, +96170123456',
+      PLAY_REVIEW_OTP_CODE: '123456',
+    };
+
+    expect(validateEnvironment(reviewConfigured)).toBe(reviewConfigured);
+  });
+
   it('rejects incomplete or malformed Google Play reviewer credentials', () => {
     expect(() =>
       validateEnvironment({
@@ -55,6 +65,14 @@ describe('validateEnvironment', () => {
         PLAY_REVIEW_OTP_CODE: '1234',
       }),
     ).toThrow('exactly six digits');
+
+    expect(() =>
+      validateEnvironment({
+        ...configured,
+        PLAY_REVIEW_PHONE_NUMBERS: '+96171123456,70123456',
+        PLAY_REVIEW_OTP_CODE: '123456',
+      }),
+    ).toThrow('E.164');
   });
 
   it('requires the database configuration', () => {

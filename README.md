@@ -60,17 +60,20 @@ TWILIO_AUTH_TOKEN=
 TWILIO_VERIFY_SERVICE_SID=
 ```
 
-For Google Play review, the app-access form must contain reusable credentials because a reviewer
-may not be able to receive an SMS. Configure one dedicated review phone number and six-digit code
-on the API, then enter the same values in Play Console under **App content → App access**:
+For Google Play review and testing, the app-access form must contain reusable credentials because a reviewer
+may not be able to receive an SMS. Configure one or more dedicated review phone numbers and one six-digit code
+on the API, then enter the credentials in Play Console under **App content → App access**:
 
 ```env
 PLAY_REVIEW_PHONE_NUMBER=+<dedicated E.164 number>
+# Optional additional numbers, comma-separated (the same code applies)
+PLAY_REVIEW_PHONE_NUMBERS=+<number>,+<number>
 PLAY_REVIEW_OTP_CODE=<six-digit secret>
 ```
 
-Both variables are optional but must be set together. They only bypass Twilio for the exact review
-phone number, are never returned by the API, and the code is compared in constant time. Use a
+The phone setting(s) and code are optional but must be set together. `PLAY_REVIEW_PHONE_NUMBER` remains supported;
+`PLAY_REVIEW_PHONE_NUMBERS` adds comma-separated numbers. These only bypass Twilio for exact configured
+phone numbers, are never returned by the API, and the code is compared in constant time. Use a
 dedicated non-admin customer account, ensure it has representative data for review, do not commit
 the values, and rotate or remove them after the review is complete.
 

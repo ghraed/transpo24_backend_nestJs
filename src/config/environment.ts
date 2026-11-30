@@ -81,20 +81,25 @@ export function validateEnvironment(
   }
 
   const playReviewPhoneNumber = environment.PLAY_REVIEW_PHONE_NUMBER;
+  const playReviewPhoneNumbers = environment.PLAY_REVIEW_PHONE_NUMBERS;
   const playReviewOtpCode = environment.PLAY_REVIEW_OTP_CODE;
-  const hasPlayReviewPhoneNumber = !isMissing(playReviewPhoneNumber);
+  const reviewPhoneNumbers = [playReviewPhoneNumber, playReviewPhoneNumbers]
+    .filter((value): value is string => typeof value === 'string' && !isMissing(value))
+    .flatMap((value) => value.split(',').map((phone) => phone.trim()))
+    .filter(Boolean);
+  const hasPlayReviewPhoneNumber = reviewPhoneNumbers.length > 0;
   const hasPlayReviewOtpCode = !isMissing(playReviewOtpCode);
 
   if (hasPlayReviewPhoneNumber !== hasPlayReviewOtpCode) {
     throw new Error(
-      'PLAY_REVIEW_PHONE_NUMBER and PLAY_REVIEW_OTP_CODE must be configured together.',
+      'PLAY_REVIEW_PHONE_NUMBER or PLAY_REVIEW_PHONE_NUMBERS and PLAY_REVIEW_OTP_CODE must be configured together.',
     );
   }
   if (
     hasPlayReviewPhoneNumber &&
-    !/^\+[1-9]\d{7,14}$/.test(String(playReviewPhoneNumber).trim())
+    reviewPhoneNumbers.some((phone) => !/^\+[1-9]\d{7,14}$/.test(phone))
   ) {
-    throw new Error('PLAY_REVIEW_PHONE_NUMBER must use E.164 format.');
+    throw new Error('Play review phone numbers must use E.164 format.');
   }
   if (
     hasPlayReviewOtpCode &&

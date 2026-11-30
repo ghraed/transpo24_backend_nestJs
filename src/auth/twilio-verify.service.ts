@@ -20,7 +20,7 @@ export class TwilioVerifyService {
   private readonly logger = new Logger(TwilioVerifyService.name);
   private readonly client: Twilio;
   private readonly verifyServiceSid: string;
-  private readonly playReviewPhoneNumber: string | null;
+  private readonly playReviewPhoneNumbers: ReadonlySet<string>;
   private readonly playReviewOtpCode: string | null;
 
   constructor(config: ConfigService) {
@@ -29,8 +29,14 @@ export class TwilioVerifyService {
     this.verifyServiceSid = config.getOrThrow<string>(
       'TWILIO_VERIFY_SERVICE_SID',
     );
-    this.playReviewPhoneNumber =
-      config.get<string>('PLAY_REVIEW_PHONE_NUMBER')?.trim() || null;
+    const reviewPhoneNumbers = [
+      config.get<string>('PLAY_REVIEW_PHONE_NUMBER'),
+      config.get<string>('PLAY_REVIEW_PHONE_NUMBERS'),
+    ]
+      .filter((value): value is string => Boolean(value?.trim()))
+      .flatMap((value) => value.split(',').map((phone) => phone.trim()))
+      .filter(Boolean);
+    this.playReviewPhoneNumbers = new Set(reviewPhoneNumbers);
     this.playReviewOtpCode =
       config.get<string>('PLAY_REVIEW_OTP_CODE')?.trim() || null;
     this.client = twilio(accountSid, authToken);
@@ -111,9 +117,8 @@ export class TwilioVerifyService {
 
   private isPlayReviewPhoneNumber(phoneNumber: string): boolean {
     return Boolean(
-      this.playReviewPhoneNumber &&
-      this.playReviewOtpCode &&
-      phoneNumber === this.playReviewPhoneNumber,
+      this.playReviewPhoneNumbers.has(phoneNumber) &&
+      this.playReviewOtpCode,
     );
   }
 
