@@ -29,6 +29,7 @@ enum TransportRequestStatus {
   PICKUP_IN_PROGRESS
   IN_TRANSIT
   DRIVER_GOING_TO_DROPOFF
+  PENDING_REPLACEMENT
   DELIVERED
   COMPLETED
   CANCELLED
@@ -550,6 +551,8 @@ enum DeferredFurniturePaymentState {
 model TransportRequest {
   deletedByCustomerAt DateTime?
   id                  String                 @id @default(cuid())
+  replacementForRequestId String?            @unique
+  isUrgent            Boolean                @default(false)
   customerId          String
   serviceId           String
   status              TransportRequestStatus @default(DRAFT)
@@ -651,6 +654,8 @@ model TransportRequest {
   updatedAt           DateTime               @updatedAt
 
   customer       User                    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  replacementForRequest TransportRequest? @relation("RequestReplacement", fields: [replacementForRequestId], references: [id], onDelete: Restrict)
+  replacementRequest TransportRequest? @relation("RequestReplacement")
   service        Service                 @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   acceptedOffer  DriverOffer?            @relation("AcceptedOfferForRequest", fields: [acceptedOfferId], references: [id], onDelete: SetNull)
   assignedDriver DriverProfile?          @relation("AssignedDriverForRequest", fields: [assignedDriverId], references: [id], onDelete: SetNull)

@@ -13,6 +13,7 @@ import {
   customerCancellationAmounts,
 } from './booking-policy';
 import { calculateCustomerPricing } from './customer-pricing';
+import { replacementCancellationAmounts } from './replacement-payment-policy';
 import {
   BadRequestException,
   ConflictException,
@@ -377,7 +378,37 @@ export class PaymentsService {
       );
     }
 
-    const pricing = calculateCustomerPricing(this.toMoneyDecimal(input.amount));
+    const request = await tx.transportRequest.findUnique({
+      where: { id: input.requestId },
+      select: { replacementForRequestId: true },
+    });
+    if (!request) throw new NotFoundException('Transport request not found.');
+    const replacement = request.replacementForRequestId
+      ? await tx.transportRequest.findUniqueOrThrow({
+          where: { id: request.replacementForRequestId },
+          select: {
+            status: true,
+            paymentHold: { select: { amount: true, customerPlatformFeeAmount: true } },
+          },
+        })
+      : null;
+    if (replacement) {
+      if (!directChargesEnabled() || !delayedBookingsEnabled())
+        throw new ConflictException('Replacement payments require direct card charges.');
+      if (input.paymentMethod === PaymentMethod.APP_WALLET)
+        throw new BadRequestException('Replacement payments require a card.');
+      if (replacement.status !== TransportRequestStatus.PENDING_REPLACEMENT || !replacement.paymentHold)
+        throw new ConflictException('The original job is no longer awaiting replacement.');
+      const expected = replacementCancellationAmounts(
+        replacement.paymentHold.amount,
+        replacement.paymentHold.customerPlatformFeeAmount,
+      ).replacementDriverAmount;
+      if (!input.amount.eq(expected))
+        throw new ConflictException('The replacement price must equal the remaining driver amount.');
+    }
+    const pricing = replacement
+      ? { totalAmount: input.amount, customerPlatformFeeAmount: new Prisma.Decimal(0) }
+      : calculateCustomerPricing(this.toMoneyDecimal(input.amount));
     const currency = this.normalizeCurrency(input.currency);
 
     if (delayedBookingsEnabled()) {

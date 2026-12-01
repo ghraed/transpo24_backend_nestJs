@@ -813,6 +813,7 @@ const STATUS_LABELS: Record<TransportRequestStatus, string> = {
   PICKUP_IN_PROGRESS: 'Driver heading to pickup',
   IN_TRANSIT: 'In transit',
   DRIVER_GOING_TO_DROPOFF: 'Driver going to dropoff',
+  PENDING_REPLACEMENT: 'Waiting for replacement driver',
   DELIVERED: 'Delivered',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
